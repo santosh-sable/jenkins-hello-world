@@ -1,80 +1,42 @@
+
 pipeline {
-  agent any
-  stages {
-    stage('Checkout') {
-      steps {
-        echo 'Checking out source code from GitHub'
-        checkout scm
-      }
+    agent any
+
+    tools {
+        maven "M398"
     }
 
-    stage('Maven Version') {
-      steps {
-        sh 'mvn --version'
-      }
-    }
+    stages {
 
-    stage('Clean') {
-      steps {
-        echo 'Cleaning previous build files'
-        sh 'mvn clean'
-      }
-    }
-
-    stage('Compile') {
-      steps {
-        echo 'Compiling the Java application'
-        sh 'mvn compile'
-      }
-    }
-
-    stage('Build') {
-      steps {
-        echo 'Packaging the application'
-        sh 'mvn package -DskipTests=true'
-      }
-    }
-
-    stage('Test') {
-      post {
-        always {
-          junit(testResults: 'target/surefire-reports/TEST-*.xml', allowEmptyResults: false)
+        stage('Echo Version') {
+            steps {
+                sh 'echo "Print Maven Version"'
+                sh 'mvn -version'
+            }
         }
 
-      }
-      steps {
-        echo 'Running unit tests'
-        sh 'mvn test'
-      }
-    }
+        stage('Build') {
+            steps {
+                // Get source code from Gitea repository
+               // git branch: 'main',
+                 //   url: 'http://139.84.159.194:5555/dasher-org/jenkins-hello-world.git'
 
-    stage('Archive Artifacts') {
-      steps {
-        echo 'Archiving generated JAR files'
-        archiveArtifacts(artifacts: 'target/*.jar', fingerprint: true)
-      }
-    }
+                // Run Maven package command
+                sh 'mvn clean package -DskipTests=true'
+            }
+        }
 
-  }
-  tools {
-    maven 'm398'
-  }
-  post {
-    success {
-      echo 'Pipeline completed successfully!'
-    }
+        stage('Unit Test') {
+            steps {
+                script {
+                    for (int i = 0; i < 60; i++) {
+                        echo "${i + 1}"
+                        sleep 1
+                    }
 
-    failure {
-      echo 'Pipeline failed. Check the Console Output.'
+                    sh 'mvn test'
+                }
+            }
+        }
     }
-
-    always {
-      echo 'Pipeline execution completed.'
-    }
-
-  }
-  options {
-    timestamps()
-    disableConcurrentBuilds()
-  }
 }
